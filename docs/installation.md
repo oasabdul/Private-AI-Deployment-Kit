@@ -142,7 +142,7 @@ docker compose run --rm security key create \
 ```
 
 The exact flags are owned by repository 11; see its
-[`docs/usage.md`](https://github.com/oasabdul/inference-security/blob/main/docs/usage.md).
+[`docs/usage.md`](https://github.com/oasabdul/Inference-Security/blob/main/docs/usage.md).
 Do not run `migrate` without `--no-bootstrap` in a shared Compose log stream,
 because the bootstrap path prints a plaintext key once.
 
