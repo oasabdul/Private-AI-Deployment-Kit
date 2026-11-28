@@ -39,6 +39,7 @@ def test_help_lists_required_commands() -> None:
         "render",
         "deploy",
         "health",
+        "status",
         "upgrade",
         "backup",
         "demo",

@@ -48,7 +48,9 @@ operable server. This kit makes that handoff explicit:
   `inference`, `monitoring`, `security`) use modules, explicit `changed_when`,
   handlers, and no hardcoded credentials. Driver installation is refused.
 - **Operations.** Health checks hit gateway/runtime/observability endpoints,
-  `pg_isready`, and `redis-cli`. Upgrade takes a backup, pulls, starts with
+  `pg_isready`, and `redis-cli`. The read-only `status` command summarizes the
+  recorded release, expected services, Compose container state, and container
+  health without changing anything. Upgrade takes a backup, pulls, starts with
   `--wait`, health-checks, and restores the previous compose release on failure.
 - **Offline demo and tests.** The test suite needs no GPU, Docker daemon, or
   Ansible; `docker compose config` is used when the CLI is installed and skipped
@@ -213,6 +215,7 @@ Full field reference: [`docs/configuration.md`](docs/configuration.md).
 | `private-ai-kit render --profile NAME --config CONFIG --output DIR [--dry-run] [--json]` | Deterministic bundle + manifest |
 | `private-ai-kit deploy --profile NAME --config CONFIG [--dry-run] [--yes] [--inventory PATH]` | Render and run generated Ansible |
 | `private-ai-kit health --config CONFIG [--json] [--timeout SECONDS] [--tls]` | HTTP, Docker, and optional TLS checks |
+| `private-ai-kit status --config CONFIG [--json]` | Read-only profile, release, compose, container, and health summary |
 | `private-ai-kit upgrade --profile NAME --config CONFIG [--dry-run] [--yes] [--backup-dir DIR] [--skip-backup]` | Back up, pull, start, health, rollback |
 | `private-ai-kit backup --config CONFIG --output DIR [--dry-run]` | PostgreSQL dump, rendered files, volume metadata, checksums |
 | `private-ai-kit rollback --config CONFIG [--dry-run] [--yes]` | Explicit rollback to the recorded previous release |

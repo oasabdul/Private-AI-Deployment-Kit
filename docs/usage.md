@@ -76,6 +76,31 @@ Ansible roles applied:
 5. `monitoring` — verify Prometheus/Grafana/Alertmanager when included.
 6. `security` — disabled by default; explicit confirmation required.
 
+## Status
+
+```bash
+private-ai-kit status --config my-deployment.yaml
+private-ai-kit status --config my-deployment.yaml --json
+```
+
+`status` is strictly read-only: it never starts, stops, pulls, or writes
+anything. It reports:
+
+- the configured profile and Compose project name;
+- the recorded state directory, current release, previous release, and whether
+  the rendered bundle still verifies against `manifest.json`;
+- the services the profile expects and the compose file that would be inspected;
+- `docker compose ps` container state and health when Docker is available;
+- a concise health summary derived from the containers, including stopped,
+  unhealthy, starting, and missing services.
+
+The database and HTTP probes are intentionally left to `health`; `status` stays
+fast and can run from monitoring jobs that only need a snapshot. If Docker is not
+available or no rendered compose file is recorded, container state and health are
+reported as `unknown` rather than treated as a failure. `status` exits `0` when
+the snapshot is collected; configuration and operational errors still return
+`3` and `1`.
+
 ## Health
 
 ```bash
@@ -164,8 +189,8 @@ private-ai-kit version
 
 ## JSON and automation
 
-`validate`, `render`, `profiles`, and `health` support `--json` on stdout.
-Errors with `--json` use a structured envelope:
+`validate`, `render`, `profiles`, `health`, and `status` support `--json` on
+stdout. Errors with `--json` use a structured envelope:
 
 ```json
 {

@@ -44,8 +44,8 @@ dev = [
 private-ai-kit = "private_ai_deployment_kit.cli:main"
 
 [project.urls]
-Homepage = "https://github.com/oasabdul/private-ai-deployment-kit"
-Documentation = "https://github.com/oasabdul/private-ai-deployment-kit/tree/main/docs"
+Homepage = "https://github.com/oasabdul/Private-AI-Deployment-Kit"
+Documentation = "https://github.com/oasabdul/Private-AI-Deployment-Kit/tree/main/docs"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/private_ai_deployment_kit"]

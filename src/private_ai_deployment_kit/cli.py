@@ -23,6 +23,7 @@ from private_ai_deployment_kit.health import HealthChecker, HealthReport
 from private_ai_deployment_kit.logging import configure_logging
 from private_ai_deployment_kit.profiles import all_profiles, supported_profiles
 from private_ai_deployment_kit.renderer import render_to
+from private_ai_deployment_kit.status import StatusInspector, StatusReport
 from private_ai_deployment_kit.upgrade import UpgradeManager
 
 app = typer.Typer(
@@ -282,6 +283,104 @@ def _print_health(report: HealthReport) -> None:
         f"({summary['ok']} ok, {summary['warning']} warning, "
         f"{summary['error']} error, {summary['unknown']} unknown)"
     )
+
+
+@app.command()
+def status(
+    config: Path | None = typer.Option(
+        None, "--config", "-c", envvar="PAI_CONFIG_FILE", help="DeploymentConfig YAML path."
+    ),
+    profile: str | None = typer.Option(
+        None, "--profile", envvar="DEPLOY_KIT_PROFILE", help="Override the configured profile."
+    ),
+    json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
+) -> None:
+    """Show recorded bundles, expected services, container state, and health.
+
+    This command is read-only: it never starts, stops, pulls, or writes anything.
+    """
+
+    with _guard(json_output=json_output):
+        deployment = _load(config, profile)
+        report = StatusInspector(deployment).run()
+        if json_output:
+            _json_print(report.to_dict())
+            return
+        _print_status(report)
+
+
+def _print_status(report: StatusReport) -> None:
+    console.print(
+        f"[bold]{report.config_name}[/bold] — profile [bold]{report.profile}[/bold] "
+        f"(project {report.project_name})"
+    )
+    state = report.state
+    if state.recorded:
+        console.print(f"state: {state.root} (recorded)")
+    else:
+        console.print(f"state: not recorded ({state.root})")
+
+    current = state.current
+    if current is None:
+        console.print("current release: none")
+    else:
+        console.print(f"current release: {current.path}")
+        manifest = (current.manifest_sha256 or "unknown")[:12]
+        console.print(
+            f"  manifest: {manifest} · {current.file_count} files · "
+            f"generated {current.generated_at or 'unknown'}"
+        )
+        if current.verified:
+            console.print("  bundle: [green]verified[/green]")
+        else:
+            console.print(
+                f"  bundle: [red]verification failed[/red] "
+                f"({len(current.problems)} problem(s))"
+            )
+            for problem in current.problems[:5]:
+                console.print(f"    - {problem}")
+    if state.previous is not None:
+        console.print(f"previous release: {state.previous}")
+    console.print(
+        f"compose: {state.compose_file or 'not found'} ({state.compose_source})"
+    )
+    console.print(
+        f"expected services: {', '.join(report.expected_services) or '(none)'}"
+    )
+
+    if report.docker.available:
+        console.print(f"docker: {report.docker.version}")
+        if report.docker.compose_detail:
+            console.print(f"[yellow]compose state:[/yellow] {report.docker.compose_detail}")
+    else:
+        console.print(f"[yellow]docker: unavailable[/yellow] {report.docker.detail}")
+
+    if report.services:
+        table = Table(title="Containers")
+        table.add_column("Service", style="bold")
+        table.add_column("Container")
+        table.add_column("State")
+        table.add_column("Health")
+        table.add_column("Status")
+        for service in report.services:
+            table.add_row(
+                service.service,
+                service.container or "",
+                service.state,
+                service.health or "",
+                service.status,
+            )
+        console.print(table)
+
+    colors = {"ok": "green", "warning": "yellow", "error": "red", "unknown": "dim"}
+    health = report.health
+    console.print(
+        f"health: [{colors[health.status]}]{health.status}[/{colors[health.status]}] — "
+        f"{health.detail} ({health.running} running, {health.stopped} stopped, "
+        f"{health.healthy} healthy, {health.unhealthy} unhealthy)"
+    )
+    for warning in report.warnings:
+        console.print(f"[yellow]warning:[/yellow] {warning}")
 
 
 @app.command()

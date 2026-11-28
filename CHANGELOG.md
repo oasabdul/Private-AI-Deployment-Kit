@@ -9,7 +9,7 @@ All notable changes to this project are documented here. The format follows
 ### Added
 
 - `private-ai-kit` CLI with `profiles`, `validate`, `render`, `deploy`, `health`,
-  `upgrade`, `backup`, `rollback`, `demo`, and `version`.
+  `status`, `upgrade`, `backup`, `rollback`, `demo`, and `version`.
 - Strict `pai/v1` `DeploymentConfig` schema with unknown-key rejection,
   environment interpolation, secret-name rules, and profile compatibility checks.
 - Profiles: `minimal`, `single-server-production`, `multi-model`, `private-api`,
@@ -41,6 +41,10 @@ All notable changes to this project are documented here. The format follows
 - Health checks for gateway, runtimes, metering, security, Prometheus, Grafana,
   PostgreSQL, Redis, and optional TLS certificate expiry, with JSON output and
   exit code 2 for degradation.
+- Read-only `status` command reporting the configured profile, recorded release
+  and bundle verification, expected services, Compose container state when Docker
+  is available, and a concise container-health summary, with deterministic JSON
+  output. It never starts, stops, pulls, or writes anything.
 - Backup of PostgreSQL dumps, config/rendered files, named-volume metadata, and
   SHA-256 checksums; secret files and model files excluded.
 - Upgrade with pre-upgrade backup, image pull, `up -d --wait`, health checks,
