@@ -107,7 +107,7 @@ Prometheus scrapes:
 - itself;
 - `gateway:8080/metrics`;
 - each `runtime-<alias>:8000/metrics`;
-- `metering:8081/metrics`, `security:8082/metrics` when present;
+- `metering:8081/metrics`, `security:8083/metrics` when present;
 - `node-exporter:9100`, `dcgm-exporter:9400` in `monitored`.
 
 Alert rules cover gateway/runtime down, sustained GPU saturation, and high GPU

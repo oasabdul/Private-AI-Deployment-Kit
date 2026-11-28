@@ -16,7 +16,7 @@ Unknown keys are rejected by design. Remove the key or add a documented field.
 Two services would publish the same host port. Change `gateway.port`,
 `runtime.port`, `model.port`, `observability.prometheus_port`,
 `observability.grafana_port`, or free the host port. Metering (`8081`) and
-security (`8082`) are fixed; Alertmanager uses `9093`.
+security (`8083`) are fixed; Alertmanager uses `9093`.
 
 **`profile 'minimal' does not include observability`**
 Set `observability.enabled: false`, or choose a profile that includes monitoring.

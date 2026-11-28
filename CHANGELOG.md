@@ -17,6 +17,10 @@ All notable changes to this project are documented here. The format follows
 - Deterministic Jinja2 rendering of Compose, gateway config, Prometheus/Alert
   rules, Grafana provisioning, Caddyfile, Ansible inventory/playbook/roles,
   `.env.example`, README, and a hashed `manifest.json`.
+- Generated `gateway/config.yaml` matches repository 03's `GatewayConfig` schema:
+  `server`, local keys-file auth, and `auth.mode: security-service` with
+  `auth.security_service_url` for the `private-api` profile. The security service
+  port is standardized to `8083`.
 - Secrets-by-reference only: Compose `${VAR}` references, read-only keys mounts,
   empty env-example values, no secret defaults.
 - Compose v2 services with health checks, `depends_on` health conditions, restart

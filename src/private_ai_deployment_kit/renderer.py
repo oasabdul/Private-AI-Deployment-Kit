@@ -131,7 +131,7 @@ def _service_rows(config: DeploymentConfig, plan: StackPlan) -> list[dict[str, s
         )
     if plan.include_security:
         rows.append(
-            {"name": "security", "role": "Tenant and key security", "port": "127.0.0.1:8082"}
+            {"name": "security", "role": "Tenant and key security", "port": "127.0.0.1:8083"}
         )
     if plan.include_prometheus:
         rows.append(

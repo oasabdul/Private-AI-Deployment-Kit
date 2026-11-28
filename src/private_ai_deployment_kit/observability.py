@@ -210,22 +210,24 @@ def build_gateway_config(config: DeploymentConfig, plan: StackPlan) -> dict[str,
             }
         )
 
-    spec: dict[str, Any] = {
-        "listen": {"host": "0.0.0.0", "port": GATEWAY_CONTAINER_PORT},
-        "models": models,
-        "auth": {
+    auth: dict[str, Any] = {
+        "enabled": True,
+        "mode": "local",
+        "keys_file": f"/etc/pai/secrets/{config.spec.secrets.keys_file}",
+    }
+    if plan.include_security:
+        auth = {
             "enabled": True,
-            "keys_file": f"/etc/pai/secrets/{config.spec.secrets.keys_file}",
-        },
-        "metrics": {"enabled": True},
+            "mode": "security-service",
+            "security_service_url": f"http://security:{SECURITY_PORT}",
+        }
+    spec: dict[str, Any] = {
+        "server": {"host": "0.0.0.0", "port": GATEWAY_CONTAINER_PORT},
+        "models": models,
+        "auth": auth,
     }
     if plan.include_metering:
         spec["metering"] = {"enabled": True, "url": f"http://metering:{METERING_PORT}"}
-    if plan.include_security:
-        spec["security"] = {
-            "enabled": True,
-            "url": f"http://security:{SECURITY_PORT}",
-        }
     return {
         "apiVersion": "pai/v1",
         "kind": "GatewayConfig",

@@ -246,8 +246,12 @@ def test_gateway_config_uses_keys_file_and_models(tmp_path: Path) -> None:
     gateway = yaml.safe_load((destination / "gateway/config.yaml").read_text())
     assert gateway["apiVersion"] == "pai/v1"
     assert gateway["kind"] == "GatewayConfig"
+    assert gateway["spec"]["server"] == {"host": "0.0.0.0", "port": 8080}
     assert gateway["spec"]["auth"]["enabled"] is True
+    assert gateway["spec"]["auth"]["mode"] == "local"
     assert gateway["spec"]["auth"]["keys_file"] == "/etc/pai/secrets/gateway_keys.yaml"
+    assert "listen" not in gateway["spec"]
+    assert "metrics" not in gateway["spec"]
     aliases = [model["alias"] for model in gateway["spec"]["models"]]
     assert aliases == ["chat", "code"]
     assert gateway["spec"]["models"][0]["upstream"] == "http://runtime-chat:8000"
@@ -261,6 +265,9 @@ def test_private_api_external_gateway_upstream(tmp_path: Path) -> None:
     assert "runtime" not in compose["services"]
     gateway = yaml.safe_load((destination / "gateway/config.yaml").read_text())
     assert gateway["spec"]["models"][0]["upstream"] == "http://10.0.0.30:8000"
+    assert gateway["spec"]["auth"]["mode"] == "security-service"
+    assert gateway["spec"]["auth"]["security_service_url"] == "http://security:8083"
+    assert "security" not in gateway["spec"]
     assert "security" in compose["services"]
     assert "metering" in compose["services"]
 
