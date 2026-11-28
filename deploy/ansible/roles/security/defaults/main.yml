@@ -1,0 +1,17 @@
+---
+pai_security_enabled: false
+pai_confirm_security_changes: false
+pai_configure_firewall: true
+pai_firewall_enable: true
+pai_firewall_open_gateway: true
+pai_firewall_extra_ports: []
+pai_ssh_port: 22
+pai_gateway_port: 8080
+pai_ssh_hardening: false
+pai_confirm_ssh_changes: false
+pai_ssh_password_authentication: "yes"
+pai_ssh_permit_root_login: prohibit-password
+pai_fail2ban_enabled: true
+pai_fail2ban_bantime: 1h
+pai_fail2ban_maxretry: 5
+pai_sshd_service: "{{ 'ssh' if ansible_facts['os_family'] == 'Debian' else 'sshd' }}"

@@ -1,0 +1,9 @@
+# Grafana dashboards
+
+This directory is mounted read-only at `/var/lib/grafana/dashboards`. The kit
+ships provisioning references only; dashboards are owned by the
+`gpu-inference-observability` repository (repository 04).
+
+Copy the JSON dashboards from that repository into this directory before
+deploying, or provision them through Grafana's UI. Replacing the whole
+`grafana/` directory is not required and would overwrite provisioning.

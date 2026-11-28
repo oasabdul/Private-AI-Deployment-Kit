@@ -1,0 +1,20 @@
+---
+galaxy_info:
+  role_name: nvidia
+  author: Abdul Rahman
+  description: Validate the NVIDIA driver and install the NVIDIA Container Toolkit without installing drivers.
+  license: Apache-2.0
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+    - name: EL
+      versions:
+        - "9"
+  galaxy_tags:
+    - nvidia
+    - gpu
+    - pai
+dependencies: []

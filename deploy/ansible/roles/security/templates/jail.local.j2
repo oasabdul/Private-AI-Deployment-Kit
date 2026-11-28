@@ -1,0 +1,10 @@
+[DEFAULT]
+bantime = {{ pai_fail2ban_bantime }}
+findtime = 10m
+maxretry = {{ pai_fail2ban_maxretry }}
+backend = systemd
+
+[sshd]
+enabled = true
+port = {{ pai_ssh_port }}
+logpath = %(sshd_log)s

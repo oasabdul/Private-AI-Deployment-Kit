@@ -1,0 +1,4 @@
+---
+# The roles use ansible-core builtin modules only. No Galaxy collections are
+# required. Ansible >= 2.15 is recommended.
+collections: []

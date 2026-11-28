@@ -1,0 +1,52 @@
+apiVersion: pai/v1
+kind: DeploymentConfig
+metadata:
+  name: gpu-multi
+spec:
+  target:
+    host: 10.0.0.12
+    ssh_user: ubuntu
+    ssh_port: 22
+  profile: multi-model
+  gpu:
+    model: NVIDIA H200
+    count: 2
+  models:
+    - alias: chat
+      id: Qwen/Qwen2.5-7B-Instruct
+      revision: main
+      source: local
+      path: /var/lib/pai/models/Qwen/Qwen2.5-7B-Instruct/main
+      engine: vllm
+      image: vllm/vllm-openai:v0.6.3
+      port: 8000
+      tensor_parallel_size: 1
+    - alias: code
+      id: Qwen/Qwen2.5-Coder-7B-Instruct
+      revision: main
+      source: local
+      path: /var/lib/pai/models/Qwen/Qwen2.5-Coder-7B-Instruct/main
+      engine: sglang
+      image: lmsysorg/sglang:v0.4.2-cu124
+      port: 8001
+      tensor_parallel_size: 1
+  runtime:
+    engine: vllm
+    image: vllm/vllm-openai:v0.6.3
+    port: 8000
+    tensor_parallel_size: 1
+  gateway:
+    port: 8080
+    public_url: https://inference.example.com
+  data_dir: /var/lib/pai
+  secrets:
+    env_file: /etc/pai/pai.env
+    secrets_dir: /etc/pai/secrets
+    keys_file: gateway_keys.yaml
+  observability:
+    enabled: false
+    grafana_port: 3000
+  tls:
+    enabled: false
+    mode: external
+    email: null

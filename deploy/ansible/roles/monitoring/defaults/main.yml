@@ -1,0 +1,11 @@
+---
+pai_monitoring_enabled: true
+pai_install_dir: /var/lib/pai/deploy
+pai_env_file: /etc/pai/pai.env
+pai_compose_file: "{{ pai_install_dir }}/compose.yaml"
+pai_prometheus_port: 9090
+pai_grafana_port: 3000
+pai_alertmanager_enabled: false
+pai_alertmanager_port: 9093
+pai_monitoring_retries: 12
+pai_monitoring_delay: 10

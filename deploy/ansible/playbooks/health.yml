@@ -1,0 +1,55 @@
+---
+# Read-only health verification on the target host.
+# Usage: ansible-playbook -i inventory.ini playbooks/health.yml -e pai_gateway_port=8080
+- name: Check private AI stack health
+  hosts: pai_hosts
+  become: false
+  gather_facts: false
+  vars:
+    pai_gateway_port: 8080
+    pai_prometheus_port: 9090
+    pai_grafana_port: 3000
+    pai_check_observability: true
+  tasks:
+    - name: Wait for gateway health
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ pai_gateway_port }}/health"
+        status_code: 200
+        timeout: 5
+      register: pai_gateway_health
+      until: pai_gateway_health.status == 200
+      retries: 6
+      delay: 5
+      changed_when: false
+
+    - name: Wait for gateway readiness
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ pai_gateway_port }}/ready"
+        status_code: 200
+        timeout: 5
+      register: pai_gateway_ready
+      until: pai_gateway_ready.status == 200
+      retries: 6
+      delay: 5
+      changed_when: false
+
+    - name: Check Prometheus
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ pai_prometheus_port }}/-/healthy"
+        status_code: 200
+        timeout: 5
+      when: pai_check_observability | bool
+      changed_when: false
+
+    - name: Check Grafana
+      ansible.builtin.uri:
+        url: "http://127.0.0.1:{{ pai_grafana_port }}/api/health"
+        status_code: 200
+        timeout: 5
+      when: pai_check_observability | bool
+      changed_when: false
+
+    - name: Report success
+      ansible.builtin.debug:
+        msg: "Gateway health and readiness passed on port {{ pai_gateway_port }}"
+      changed_when: false

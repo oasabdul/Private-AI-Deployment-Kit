@@ -1,0 +1,39 @@
+---
+pai_user: pai
+pai_group: pai
+pai_timezone: UTC
+pai_common_packages:
+  - ca-certificates
+  - curl
+  - jq
+  - rsync
+  - tar
+  - unzip
+  - python3
+pai_directories:
+  - path: /etc/pai
+    owner: root
+    group: "{{ pai_group }}"
+    mode: "0750"
+  - path: /var/lib/pai
+    owner: "{{ pai_user }}"
+    group: "{{ pai_group }}"
+    mode: "0750"
+  - path: /var/lib/pai/models
+    owner: "{{ pai_user }}"
+    group: "{{ pai_group }}"
+    mode: "0750"
+  - path: /var/log/pai
+    owner: "{{ pai_user }}"
+    group: "{{ pai_group }}"
+    mode: "0750"
+  - path: /var/backups/pai
+    owner: root
+    group: root
+    mode: "0700"
+pai_sysctl_settings:
+  vm.swappiness: 10
+  net.core.somaxconn: 4096
+  fs.inotify.max_user_watches: 524288
+pai_limits_nofile: 1048576
+pai_unattended_upgrades_enabled: true

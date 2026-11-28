@@ -1,0 +1,93 @@
+---
+- name: Assert a supported platform
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['os_family'] in ['Debian', 'RedHat']
+      - ansible_facts['architecture'] in ['x86_64', 'aarch64']
+    fail_msg: >-
+      Supported platforms are Ubuntu/Debian or RHEL 9 on x86_64 or aarch64.
+      Detected {{ ansible_facts['distribution'] }} {{ ansible_facts['architecture'] }}.
+
+- name: Ensure base packages
+  ansible.builtin.package:
+    name: "{{ pai_common_packages }}"
+    state: present
+
+- name: Ensure the PAI group
+  ansible.builtin.group:
+    name: "{{ pai_group }}"
+    system: true
+    state: present
+
+- name: Ensure the PAI service account
+  ansible.builtin.user:
+    name: "{{ pai_user }}"
+    group: "{{ pai_group }}"
+    system: true
+    shell: /usr/sbin/nologin
+    create_home: false
+    state: present
+
+- name: Ensure PAI directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner | default(pai_user) }}"
+    group: "{{ item.group | default(pai_group) }}"
+    mode: "{{ item.mode }}"
+  loop: "{{ pai_directories }}"
+
+- name: Check whether timedatectl is available
+  ansible.builtin.stat:
+    path: /usr/bin/timedatectl
+  register: pai_timedatectl
+
+- name: Read the current timezone
+  ansible.builtin.command:
+    cmd: timedatectl show --property=Timezone --value
+  register: pai_current_timezone
+  changed_when: false
+  failed_when: false
+  when: pai_timedatectl.stat.exists
+
+- name: Set the configured timezone
+  ansible.builtin.command:
+    cmd: "timedatectl set-timezone {{ pai_timezone }}"
+  when:
+    - pai_timedatectl.stat.exists
+    - pai_current_timezone.stdout | default('') | trim != pai_timezone
+  changed_when: true
+
+- name: Configure sysctl tuning
+  ansible.builtin.template:
+    src: 90-pai.conf.j2
+    dest: /etc/sysctl.d/90-pai.conf
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Apply sysctl settings
+
+- name: Configure inference process limits
+  ansible.builtin.template:
+    src: 90-pai-limits.conf.j2
+    dest: /etc/security/limits.d/90-pai-limits.conf
+    owner: root
+    group: root
+    mode: "0644"
+
+- name: Install unattended-upgrades on Debian-family hosts
+  ansible.builtin.package:
+    name: unattended-upgrades
+    state: present
+  when:
+    - pai_unattended_upgrades_enabled | bool
+    - ansible_facts['os_family'] == 'Debian'
+
+- name: Note manual unattended upgrade guidance on RHEL-family hosts
+  ansible.builtin.debug:
+    msg: >-
+      RHEL hosts should enable dnf-automatic according to local policy.
+      This role does not change package update policy silently.
+  when:
+    - pai_unattended_upgrades_enabled | bool
+    - ansible_facts['os_family'] == 'RedHat'

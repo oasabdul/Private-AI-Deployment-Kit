@@ -1,0 +1,129 @@
+# Installation
+
+## Requirements
+
+### Controller (rendering and orchestration)
+
+- Python 3.11, 3.12, or 3.13.
+- `uv` (recommended) or `pip`.
+- Ansible core ≥ 2.15 for `private-ai-kit deploy`.
+- SSH access to the target host with sudo.
+- Docker CLI with Compose v2 only for local `docker compose config` validation
+  and for `health`, `upgrade`, and `backup` when run on the server.
+
+### Target host
+
+- Ubuntu 22.04/24.04 or RHEL 9, x86_64 or arm64 (DGX Spark).
+- NVIDIA GPU with a working driver and `nvidia-smi`.
+- Docker Engine 25+ with the Compose v2 plugin (installed by the `docker` role if
+  absent).
+- systemd, SSH, sudo, and at least 32 GB RAM / 200 GB disk for the minimal
+  profile; see [`profiles.md`](profiles.md).
+- A read-only secret directory and an application env file provisioned by the
+  operator (see [`secrets.md`](secrets.md)).
+
+## Install from source
+
+```bash
+cd private-ai-infra/private-ai-deployment-kit
+uv venv
+uv pip install -e '.[dev]'
+uv run private-ai-kit version
+```
+
+Without uv:
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+pip install -e '.[dev]'
+private-ai-kit version
+```
+
+The wheel bundles the Jinja2 templates and Ansible roles, so an installed package
+can render a self-contained deployment bundle without the source checkout.
+
+```bash
+uv build
+pip install dist/private_ai_deployment_kit-0.1.0-py3-none-any.whl
+```
+
+## Install Ansible (controller)
+
+`deploy` requires `ansible-playbook` on the machine that runs the CLI:
+
+```bash
+uv tool install ansible-core
+# or: pipx install ansible-core
+ansible-playbook --version
+```
+
+No Galaxy collections are required; the roles use `ansible-core` builtin modules
+only.
+
+## First configuration
+
+```bash
+cp examples/minimal.yaml my-deployment.yaml
+$EDITOR my-deployment.yaml
+private-ai-kit validate --config my-deployment.yaml
+private-ai-kit render --profile minimal --config my-deployment.yaml --output ./rendered
+```
+
+Review `rendered/README.md`. It contains the exact commands, secret paths, backup
+paths, and rollback steps for that deployment.
+
+## Provision the target
+
+On the target host:
+
+```bash
+sudo install -d -m 0700 /etc/pai/secrets
+sudo install -m 0600 /dev/null /etc/pai/pai.env   # then edit
+sudo $EDITOR /etc/pai/pai.env
+# Write /etc/pai/secrets/gateway_keys.yaml using repository 03's key format.
+sudo chmod 0600 /etc/pai/secrets/gateway_keys.yaml
+```
+
+Set every secret name listed in `rendered/env/.env.example`. Never commit the
+filled file.
+
+## Deploy
+
+```bash
+private-ai-kit deploy --profile minimal --config my-deployment.yaml --dry-run
+private-ai-kit deploy --profile minimal --config my-deployment.yaml --yes
+```
+
+Or use the rendered playbook directly:
+
+```bash
+cd rendered/ansible
+ansible-playbook -i inventory.ini playbook.yml --check --diff
+ansible-playbook -i inventory.ini playbook.yml
+```
+
+The playbook installs Docker if needed, installs the NVIDIA Container Toolkit,
+copies the bundle to `/var/lib/pai/deploy`, pulls images, starts the stack, and
+waits for gateway health.
+
+## Upgrade the controller package
+
+```bash
+uv pip install --upgrade private-ai-deployment-kit
+```
+
+Rendered bundles are versioned in their manifest. Re-render and redeploy to pick
+up template changes. There is no automatic remote upgrade of the CLI itself.
+
+## Uninstall
+
+The Python package and its state under
+`$DEPLOY_KIT_STATE_DIR` (default `~/.local/state/private-ai-kit`) can be removed
+after deployments are retired. Removing the package never removes target hosts,
+containers, or volumes.
+
+## Supported Python versions
+
+CI tests Python 3.11, 3.12, and 3.13. Python 3.10 and older are not supported
+because the code uses modern type syntax and `tomllib`-era packaging behaviour.

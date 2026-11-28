@@ -1,0 +1,20 @@
+---
+galaxy_info:
+  role_name: monitoring
+  author: Abdul Rahman
+  description: Verify the optional Prometheus, Grafana, and Alertmanager stack.
+  license: Apache-2.0
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+    - name: EL
+      versions:
+        - "9"
+  galaxy_tags:
+    - prometheus
+    - grafana
+    - pai
+dependencies: []

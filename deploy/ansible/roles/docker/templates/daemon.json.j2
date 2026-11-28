@@ -1,0 +1,2 @@
+{% set daemon = pai_docker_daemon_base | combine(pai_docker_daemon_nvidia if pai_nvidia_runtime_enabled | bool else {}) %}
+{{ daemon | to_nice_json }}

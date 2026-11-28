@@ -1,0 +1,36 @@
+---
+# Reusable single-host deployment playbook. Production deployments normally use
+# the playbook rendered by `private-ai-kit render`, which pins every variable.
+# Usage:
+#   ansible-playbook -i inventory.ini playbooks/site.yml \
+#     -e pai_bundle_src=/path/to/rendered/bundle -e pai_profile=minimal
+- name: Deploy the private AI stack
+  hosts: pai_hosts
+  become: true
+  gather_facts: true
+  vars:
+    pai_profile: minimal
+    pai_bundle_src: "{{ lookup('env', 'PAI_BUNDLE_SRC') }}"
+    pai_install_dir: /var/lib/pai/deploy
+    pai_compose_file: /var/lib/pai/deploy/compose.yaml
+    pai_env_file: /etc/pai/pai.env
+    pai_secrets_dir: /etc/pai/secrets
+    pai_compose_project: pai
+    pai_gateway_port: 8080
+    pai_public_url: https://inference.example.com
+    pai_gpu_enabled: true
+    pai_nvidia_runtime_enabled: true
+    pai_monitoring_enabled: true
+    pai_prometheus_port: 9090
+    pai_grafana_port: 3000
+    pai_security_enabled: false
+  roles:
+    - role: common
+    - role: docker
+    - role: nvidia
+      when: pai_gpu_enabled | bool
+    - role: inference
+    - role: monitoring
+      when: pai_monitoring_enabled | bool
+    - role: security
+      when: pai_security_enabled | bool

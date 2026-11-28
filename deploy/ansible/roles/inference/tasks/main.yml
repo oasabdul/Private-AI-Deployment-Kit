@@ -1,0 +1,143 @@
+---
+- name: Require a rendered bundle source
+  ansible.builtin.assert:
+    that: pai_bundle_src | length > 0
+    fail_msg: >-
+      Set pai_bundle_src to the rendered bundle directory. The generated
+      playbook sets this automatically from playbook_dir.
+
+- name: Check the rendered compose file on the controller
+  ansible.builtin.stat:
+    path: "{{ pai_bundle_src }}/compose.yaml"
+  delegate_to: localhost
+  become: false
+  register: pai_bundle_compose_stat
+
+- name: Require the rendered compose file
+  ansible.builtin.assert:
+    that: pai_bundle_compose_stat.stat.exists
+    fail_msg: "{{ pai_bundle_src }}/compose.yaml was not found on the controller."
+
+- name: Check the deployment env file on the target
+  ansible.builtin.stat:
+    path: "{{ pai_env_file }}"
+  register: pai_env_file_stat
+
+- name: Require a present, restrictive deployment env file
+  ansible.builtin.assert:
+    that:
+      - pai_env_file_stat.stat.exists
+      - ((pai_env_file_stat.stat.mode | default('0644')) | int(base=8)) % 64 == 0
+    fail_msg: >-
+      {{ pai_env_file }} must exist and must not be readable by group or others
+      (mode 0600 or 0400). Create it from the rendered env/.env.example; never
+      copy secret values into the bundle.
+
+- name: Ensure the install directory
+  ansible.builtin.file:
+    path: "{{ pai_install_dir }}"
+    state: directory
+    owner: root
+    group: "{{ pai_user }}"
+    mode: "0750"
+
+- name: Copy the rendered bundle to the target
+  ansible.builtin.copy:
+    src: "{{ pai_bundle_src }}/"
+    dest: "{{ pai_install_dir }}/"
+    owner: root
+    group: "{{ pai_user }}"
+    mode: "0644"
+    directory_mode: "0750"
+  notify: Restart PAI stack
+
+- name: Check registry credentials consistency
+  ansible.builtin.assert:
+    that:
+      - pai_registry | length > 0
+      - pai_registry_password | length > 0
+    fail_msg: "Set pai_registry, pai_registry_username, and pai_registry_password together."
+  when: pai_registry_username | length > 0
+
+- name: Log in to the configured image registry
+  ansible.builtin.command:
+    argv:
+      - docker
+      - login
+      - "{{ pai_registry }}"
+      - --username
+      - "{{ pai_registry_username }}"
+      - --password-stdin
+    stdin: "{{ pai_registry_password }}"
+  no_log: true
+  changed_when: false
+  when: pai_registry_username | length > 0
+
+- name: Validate the rendered Compose model
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - --env-file
+      - "{{ pai_env_file }}"
+      - -f
+      - "{{ pai_compose_file }}"
+      - config
+      - -q
+  changed_when: false
+
+- name: Pull images
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - --env-file
+      - "{{ pai_env_file }}"
+      - -f
+      - "{{ pai_compose_file }}"
+      - pull
+  register: pai_compose_pull_result
+  changed_when: false
+  when: pai_compose_pull | bool
+
+- name: Converge the stack
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - --env-file
+      - "{{ pai_env_file }}"
+      - -f
+      - "{{ pai_compose_file }}"
+      - up
+      - -d
+      - --wait
+      - --wait-timeout
+      - "300"
+  register: pai_compose_up
+  changed_when: false
+
+- name: Apply pending restart handlers before health checks
+  ansible.builtin.meta: flush_handlers
+
+- name: Wait for gateway health
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ pai_gateway_port }}/health"
+    status_code: 200
+    timeout: 5
+  register: pai_gateway_health
+  until: pai_gateway_health.status == 200
+  retries: "{{ pai_health_retries }}"
+  delay: "{{ pai_health_delay }}"
+  changed_when: false
+
+- name: Wait for gateway readiness
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ pai_gateway_port }}/ready"
+    status_code: 200
+    timeout: 5
+  register: pai_gateway_ready
+  until: pai_gateway_ready.status == 200
+  retries: "{{ pai_health_retries }}"
+  delay: "{{ pai_health_delay }}"
+  changed_when: false

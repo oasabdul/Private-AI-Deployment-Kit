@@ -1,0 +1,16 @@
+---
+- name: Restart PAI stack
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - --env-file
+      - "{{ pai_env_file }}"
+      - -f
+      - "{{ pai_compose_file }}"
+      - up
+      - -d
+      - --wait
+      - --wait-timeout
+      - "300"
+  changed_when: true

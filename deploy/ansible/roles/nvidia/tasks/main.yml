@@ -1,0 +1,135 @@
+---
+- name: Refuse to install NVIDIA drivers silently
+  ansible.builtin.assert:
+    that: not (pai_install_nvidia_driver | bool)
+    fail_msg: >-
+      This role never installs NVIDIA drivers. Install the supported driver
+      manually or with gpu-node-bootstrap, reboot if required, verify nvidia-smi,
+      then set pai_install_nvidia_driver=false.
+
+- name: Query NVIDIA driver and GPUs
+  ansible.builtin.command:
+    cmd: nvidia-smi --query-gpu=name,driver_version --format=csv,noheader
+  register: pai_nvidia_query
+  changed_when: false
+  failed_when: false
+
+- name: Require a working NVIDIA driver
+  ansible.builtin.assert:
+    that: pai_nvidia_query.rc == 0
+    fail_msg: >-
+      nvidia-smi failed (exit {{ pai_nvidia_query.rc }}):
+      {{ pai_nvidia_query.stderr | default('') }}
+      Install a compatible NVIDIA driver before running this role.
+
+- name: Ensure the NVIDIA keyring directory
+  ansible.builtin.file:
+    path: /usr/share/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Download the NVIDIA container toolkit signing key
+  ansible.builtin.get_url:
+    url: https://nvidia.github.io/libnvidia-container/gpgkey
+    dest: /tmp/nvidia-container-toolkit.asc
+    owner: root
+    group: root
+    mode: "0644"
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Dearmor the NVIDIA container toolkit signing key
+  ansible.builtin.command:
+    argv:
+      - gpg
+      - --dearmor
+      - --yes
+      - --output
+      - /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
+      - /tmp/nvidia-container-toolkit.asc
+    creates: /usr/share/keyrings/nvidia-container-toolkit-keyring.gpg
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Add the NVIDIA container toolkit apt repository
+  ansible.builtin.apt_repository:
+    repo: >-
+      deb [signed-by=/usr/share/keyrings/nvidia-container-toolkit-keyring.gpg]
+      https://nvidia.github.io/libnvidia-container/stable/deb/{{ pai_nvidia_repo_arch }} /
+    filename: nvidia-container-toolkit
+    state: present
+    update_cache: true
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Ensure the NVIDIA RPM GPG key
+  ansible.builtin.get_url:
+    url: https://nvidia.github.io/libnvidia-container/gpgkey
+    dest: /etc/pki/rpm-gpg/RPM-GPG-KEY-nvidia-container-toolkit
+    owner: root
+    group: root
+    mode: "0644"
+  when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Add the NVIDIA container toolkit dnf repository
+  ansible.builtin.yum_repository:
+    name: nvidia-container-toolkit
+    description: NVIDIA Container Toolkit
+    baseurl: https://nvidia.github.io/libnvidia-container/stable/rpm/$basearch
+    gpgcheck: true
+    gpgkey: file:///etc/pki/rpm-gpg/RPM-GPG-KEY-nvidia-container-toolkit
+    enabled: true
+  when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Install the NVIDIA Container Toolkit
+  ansible.builtin.package:
+    name: "{{ pai_nvidia_toolkit_package }}"
+    state: present
+  notify: Restart Docker
+
+- name: Verify nvidia-ctk is available
+  ansible.builtin.command:
+    cmd: nvidia-ctk --version
+  register: pai_nvidia_ctk
+  changed_when: false
+  failed_when: pai_nvidia_ctk.rc != 0
+
+- name: Check the NVIDIA container runtime binary
+  ansible.builtin.stat:
+    path: /usr/bin/nvidia-container-runtime
+  register: pai_nvidia_runtime_binary
+
+- name: Require the NVIDIA container runtime binary
+  ansible.builtin.assert:
+    that: pai_nvidia_runtime_binary.stat.exists
+    fail_msg: >-
+      /usr/bin/nvidia-container-runtime is missing after installing the toolkit.
+      Verify the package installation and distribution compatibility.
+
+- name: Read the Docker daemon configuration
+  ansible.builtin.slurp:
+    src: /etc/docker/daemon.json
+  register: pai_docker_daemon_raw
+
+- name: Require the Docker nvidia runtime stanza
+  ansible.builtin.assert:
+    that: "'nvidia' in (pai_docker_daemon_raw.content | b64decode)"
+    fail_msg: >-
+      /etc/docker/daemon.json does not declare the nvidia runtime. The docker
+      role owns this file; ensure pai_nvidia_runtime_enabled=true and re-run it.
+
+- name: Validate GPU access in a container
+  ansible.builtin.command:
+    argv:
+      - docker
+      - run
+      - --rm
+      - --gpus
+      - all
+      - "{{ pai_nvidia_test_image }}"
+      - nvidia-smi
+      - -L
+  register: pai_nvidia_container_check
+  changed_when: false
+  failed_when: pai_nvidia_container_check.rc != 0
+  when: pai_nvidia_validate_container | bool

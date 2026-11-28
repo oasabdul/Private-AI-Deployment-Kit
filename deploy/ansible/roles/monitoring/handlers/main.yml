@@ -1,0 +1,14 @@
+---
+- name: Restart monitoring stack
+  ansible.builtin.command:
+    argv:
+      - docker
+      - compose
+      - --env-file
+      - "{{ pai_env_file }}"
+      - -f
+      - "{{ pai_compose_file }}"
+      - restart
+      - prometheus
+      - grafana
+  changed_when: true

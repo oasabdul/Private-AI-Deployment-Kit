@@ -1,0 +1,10 @@
+# Managed by private-ai-deployment-kit. Review before applying.
+# PasswordAuthentication defaults to "yes" to avoid locking out the operator.
+# Set pai_ssh_password_authentication=no only after confirming key access.
+PermitRootLogin {{ pai_ssh_permit_root_login }}
+PasswordAuthentication {{ pai_ssh_password_authentication }}
+PubkeyAuthentication yes
+X11Forwarding no
+MaxAuthTries 4
+ClientAliveInterval 300
+ClientAliveCountMax 2

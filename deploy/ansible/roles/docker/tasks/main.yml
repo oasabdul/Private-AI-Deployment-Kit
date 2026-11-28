@@ -1,0 +1,97 @@
+---
+- name: Assert a supported Docker platform
+  ansible.builtin.assert:
+    that:
+      - ansible_facts['os_family'] in ['Debian', 'RedHat']
+      - ansible_facts['architecture'] in ['x86_64', 'aarch64']
+    fail_msg: "Docker installation supports Debian/Ubuntu and RHEL 9 on amd64/arm64."
+
+- name: Ensure Debian prerequisite packages
+  ansible.builtin.package:
+    name:
+      - apt-transport-https
+      - ca-certificates
+      - curl
+      - gnupg
+      - python3-apt
+    state: present
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Ensure the apt keyring directory
+  ansible.builtin.file:
+    path: /etc/apt/keyrings
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Download the Docker apt signing key
+  ansible.builtin.get_url:
+    url: "https://download.docker.com/linux/{{ ansible_facts['distribution'] | lower }}/gpg"
+    dest: /etc/apt/keyrings/docker.asc
+    owner: root
+    group: root
+    mode: "0644"
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Add the Docker apt repository
+  ansible.builtin.apt_repository:
+    repo: >-
+      deb [arch={{ pai_docker_arch }} signed-by=/etc/apt/keyrings/docker.asc]
+      https://download.docker.com/linux/{{ ansible_facts['distribution'] | lower }}
+      {{ ansible_facts['distribution_release'] }} stable
+    filename: docker
+    state: present
+    update_cache: true
+  when: ansible_facts['os_family'] == 'Debian'
+
+- name: Add the Docker dnf repository
+  ansible.builtin.yum_repository:
+    name: docker-ce-stable
+    description: Docker CE Stable
+    baseurl: "https://download.docker.com/linux/rhel/$releasever/$basearch/stable"
+    gpgcheck: true
+    gpgkey: https://download.docker.com/linux/rhel/gpg
+    enabled: true
+  when: ansible_facts['os_family'] == 'RedHat'
+
+- name: Install Docker Engine and the Compose plugin
+  ansible.builtin.package:
+    name: "{{ pai_docker_packages }}"
+    state: present
+
+- name: Ensure the docker group exists
+  ansible.builtin.group:
+    name: docker
+    system: true
+    state: present
+
+- name: Add the PAI service account to the docker group
+  ansible.builtin.user:
+    name: "{{ pai_user }}"
+    groups: docker
+    append: true
+
+- name: Configure the Docker daemon
+  ansible.builtin.template:
+    src: daemon.json.j2
+    dest: /etc/docker/daemon.json
+    owner: root
+    group: root
+    mode: "0644"
+  notify: Restart Docker
+
+- name: Ensure Docker is enabled and running
+  ansible.builtin.systemd:
+    name: docker
+    enabled: true
+    state: started
+  when: ansible_facts['service_mgr'] == 'systemd'
+
+- name: Verify Docker Compose
+  ansible.builtin.command:
+    cmd: docker compose version
+  register: pai_docker_compose_version
+  changed_when: false
+  failed_when: pai_docker_compose_version.rc != 0

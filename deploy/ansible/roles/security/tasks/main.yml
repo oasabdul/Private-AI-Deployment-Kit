@@ -1,0 +1,120 @@
+---
+- name: Skip security hardening when disabled
+  ansible.builtin.debug:
+    msg: "Security hardening is disabled. Set pai_security_enabled=true explicitly."
+  when: not (pai_security_enabled | bool)
+
+- name: Apply optional security hardening
+  when: pai_security_enabled | bool
+  block:
+    - name: Require explicit confirmation
+      ansible.builtin.assert:
+        that: pai_confirm_security_changes | bool
+        fail_msg: >-
+          Security changes are not applied without
+          pai_confirm_security_changes=true. Review docs/security.md first.
+
+    - name: Ensure Debian firewall and intrusion-prevention packages
+      ansible.builtin.package:
+        name:
+          - ufw
+          - fail2ban
+        state: present
+      when:
+        - ansible_facts['os_family'] == 'Debian'
+        - pai_configure_firewall | bool or pai_fail2ban_enabled | bool
+
+    - name: Read UFW status
+      ansible.builtin.command:
+        cmd: ufw status
+      register: pai_ufw_status
+      changed_when: false
+      failed_when: false
+      when:
+        - pai_configure_firewall | bool
+        - ansible_facts['os_family'] == 'Debian'
+
+    - name: Allow SSH before enabling the firewall
+      ansible.builtin.command:
+        cmd: "ufw allow {{ pai_ssh_port }}/tcp"
+      register: pai_ufw_ssh
+      changed_when: "'Skipping' not in pai_ufw_ssh.stdout"
+      when:
+        - pai_configure_firewall | bool
+        - ansible_facts['os_family'] == 'Debian'
+
+    - name: Allow the gateway port
+      ansible.builtin.command:
+        cmd: "ufw allow {{ pai_gateway_port }}/tcp"
+      register: pai_ufw_gateway
+      changed_when: "'Skipping' not in pai_ufw_gateway.stdout"
+      when:
+        - pai_configure_firewall | bool
+        - pai_firewall_open_gateway | bool
+        - ansible_facts['os_family'] == 'Debian'
+
+    - name: Allow explicitly configured extra ports
+      ansible.builtin.command:
+        cmd: "ufw allow {{ item }}/tcp"
+      register: pai_ufw_extra
+      changed_when: "'Skipping' not in pai_ufw_extra.stdout"
+      loop: "{{ pai_firewall_extra_ports }}"
+      when:
+        - pai_configure_firewall | bool
+        - ansible_facts['os_family'] == 'Debian'
+
+    - name: Enable UFW only when explicitly requested
+      ansible.builtin.command:
+        cmd: ufw --force enable
+      when:
+        - pai_configure_firewall | bool
+        - pai_firewall_enable | bool
+        - "'Status: inactive' in (pai_ufw_status.stdout | default(''))"
+        - ansible_facts['os_family'] == 'Debian'
+      changed_when: true
+
+    - name: Note manual firewalld guidance on RHEL
+      ansible.builtin.debug:
+        msg: >-
+          RHEL firewall configuration is left to local policy. Use firewalld
+          to allow SSH {{ pai_ssh_port }}/tcp before any public exposure.
+      when: ansible_facts['os_family'] == 'RedHat'
+
+    - name: Configure fail2ban for SSH
+      ansible.builtin.template:
+        src: jail.local.j2
+        dest: /etc/fail2ban/jail.d/pai.local
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Restart fail2ban
+      when: pai_fail2ban_enabled | bool
+
+    - name: Ensure fail2ban is enabled and running
+      ansible.builtin.systemd:
+        name: fail2ban
+        enabled: true
+        state: started
+      when:
+        - pai_fail2ban_enabled | bool
+        - ansible_facts['service_mgr'] == 'systemd'
+
+    - name: Require explicit SSH change confirmation
+      ansible.builtin.assert:
+        that: pai_confirm_ssh_changes | bool
+        fail_msg: >-
+          SSH hardening was requested but pai_confirm_ssh_changes is false.
+          Confirm that key-based access works before changing sshd.
+      when: pai_ssh_hardening | bool
+
+    - name: Install the sshd hardening drop-in
+      ansible.builtin.template:
+        src: 99-pai-hardening.conf.j2
+        dest: /etc/ssh/sshd_config.d/99-pai-hardening.conf
+        owner: root
+        group: root
+        mode: "0644"
+      notify: Validate and reload sshd
+      when:
+        - pai_ssh_hardening | bool
+        - pai_confirm_ssh_changes | bool

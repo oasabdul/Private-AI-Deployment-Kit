@@ -1,0 +1,19 @@
+---
+galaxy_info:
+  role_name: common
+  author: Abdul Rahman
+  description: Base packages, service account, directories, sysctl, and limits for a private AI host.
+  license: Apache-2.0
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+    - name: EL
+      versions:
+        - "9"
+  galaxy_tags:
+    - pai
+    - gpu
+dependencies: []

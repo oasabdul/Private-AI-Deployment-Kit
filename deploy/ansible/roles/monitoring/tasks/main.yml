@@ -1,0 +1,65 @@
+---
+- name: Skip monitoring when disabled
+  ansible.builtin.debug:
+    msg: "Monitoring is disabled for this deployment."
+  when: not (pai_monitoring_enabled | bool)
+
+- name: Check the rendered Prometheus configuration
+  ansible.builtin.stat:
+    path: "{{ pai_install_dir }}/prometheus/prometheus.yml"
+  register: pai_prometheus_config_stat
+  when: pai_monitoring_enabled | bool
+
+- name: Check the rendered Grafana provisioning
+  ansible.builtin.stat:
+    path: "{{ pai_install_dir }}/grafana/provisioning/datasources/datasources.yaml"
+  register: pai_grafana_config_stat
+  when: pai_monitoring_enabled | bool
+
+- name: Require rendered monitoring configuration
+  ansible.builtin.assert:
+    that:
+      - pai_prometheus_config_stat.stat.exists
+      - pai_grafana_config_stat.stat.exists
+    fail_msg: >-
+      The rendered monitoring configuration is missing from
+      {{ pai_install_dir }}. Render and deploy a profile with observability.
+  when: pai_monitoring_enabled | bool
+
+- name: Wait for Prometheus health
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ pai_prometheus_port }}/-/healthy"
+    status_code: 200
+    timeout: 5
+  register: pai_prometheus_health
+  until: pai_prometheus_health.status == 200
+  retries: "{{ pai_monitoring_retries }}"
+  delay: "{{ pai_monitoring_delay }}"
+  changed_when: false
+  when: pai_monitoring_enabled | bool
+
+- name: Wait for Grafana health
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ pai_grafana_port }}/api/health"
+    status_code: 200
+    timeout: 5
+  register: pai_grafana_health
+  until: pai_grafana_health.status == 200
+  retries: "{{ pai_monitoring_retries }}"
+  delay: "{{ pai_monitoring_delay }}"
+  changed_when: false
+  when: pai_monitoring_enabled | bool
+
+- name: Wait for Alertmanager health
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:{{ pai_alertmanager_port }}/-/healthy"
+    status_code: 200
+    timeout: 5
+  register: pai_alertmanager_health
+  until: pai_alertmanager_health.status == 200
+  retries: "{{ pai_monitoring_retries }}"
+  delay: "{{ pai_monitoring_delay }}"
+  changed_when: false
+  when:
+    - pai_monitoring_enabled | bool
+    - pai_alertmanager_enabled | bool

@@ -1,0 +1,24 @@
+---
+pai_user: pai
+pai_docker_arch: "{{ 'arm64' if ansible_facts['architecture'] == 'aarch64' else 'amd64' }}"
+pai_docker_packages:
+  - docker-ce
+  - docker-ce-cli
+  - containerd.io
+  - docker-buildx-plugin
+  - docker-compose-plugin
+pai_nvidia_runtime_enabled: true
+pai_docker_daemon_base:
+  log-driver: json-file
+  log-opts:
+    max-size: 50m
+    max-file: "5"
+  live-restore: true
+  default-address-pools:
+    - base: 172.30.0.0/16
+      size: 24
+pai_docker_daemon_nvidia:
+  runtimes:
+    nvidia:
+      path: /usr/bin/nvidia-container-runtime
+      runtimeArgs: []

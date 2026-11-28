@@ -1,0 +1,6 @@
+---
+pai_install_nvidia_driver: false
+pai_nvidia_repo_arch: "{{ 'arm64' if ansible_facts['architecture'] == 'aarch64' else 'amd64' }}"
+pai_nvidia_toolkit_package: nvidia-container-toolkit
+pai_nvidia_test_image: nvidia/cuda:12.4.1-base-ubuntu22.04
+pai_nvidia_validate_container: false

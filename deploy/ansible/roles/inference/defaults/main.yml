@@ -1,0 +1,14 @@
+---
+pai_user: pai
+pai_bundle_src: ""
+pai_install_dir: /var/lib/pai/deploy
+pai_compose_file: "{{ pai_install_dir }}/compose.yaml"
+pai_env_file: /etc/pai/pai.env
+pai_compose_project: pai
+pai_compose_pull: true
+pai_registry: ""
+pai_registry_username: ""
+pai_registry_password: ""
+pai_gateway_port: 8080
+pai_health_retries: 30
+pai_health_delay: 5

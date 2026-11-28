@@ -1,0 +1,15 @@
+---
+# Prepare a GPU host without starting the inference stack.
+# Usage: ansible-playbook -i inventory.ini playbooks/preflight.yml
+- name: Preflight a single GPU host
+  hosts: pai_hosts
+  become: true
+  gather_facts: true
+  vars:
+    pai_gpu_enabled: true
+    pai_nvidia_runtime_enabled: true
+  roles:
+    - role: common
+    - role: docker
+    - role: nvidia
+      when: pai_gpu_enabled | bool

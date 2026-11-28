@@ -1,0 +1,20 @@
+---
+galaxy_info:
+  role_name: security
+  author: Abdul Rahman
+  description: Optional UFW, fail2ban, and confirmed SSH hardening with safe defaults.
+  license: Apache-2.0
+  min_ansible_version: "2.15"
+  platforms:
+    - name: Ubuntu
+      versions:
+        - jammy
+        - noble
+    - name: EL
+      versions:
+        - "9"
+  galaxy_tags:
+    - security
+    - firewall
+    - pai
+dependencies: []

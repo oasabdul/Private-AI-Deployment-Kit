@@ -1,0 +1,37 @@
+apiVersion: pai/v1
+kind: DeploymentConfig
+metadata:
+  name: api-01
+spec:
+  target:
+    host: 10.0.0.20
+    ssh_user: ubuntu
+    ssh_port: 22
+  profile: private-api
+  gpu:
+    count: 0
+  model:
+    alias: chat
+    id: Qwen/Qwen2.5-7B-Instruct
+    revision: main
+    source: huggingface
+  runtime:
+    mode: external
+    upstream_url: http://10.0.0.30:8000
+  gateway:
+    port: 8080
+    public_url: https://api.example.com
+  data_dir: /var/lib/pai
+  secrets:
+    env_file: /etc/pai/pai.env
+    secrets_dir: /etc/pai/secrets
+    keys_file: gateway_keys.yaml
+    required:
+      - METERING_ADMIN_TOKEN
+  observability:
+    enabled: false
+    grafana_port: 3000
+  tls:
+    enabled: false
+    mode: external
+    email: null

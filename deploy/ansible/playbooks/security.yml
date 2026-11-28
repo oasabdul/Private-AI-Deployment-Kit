@@ -1,0 +1,18 @@
+---
+# Optional host hardening. Every change requires an explicit confirmation
+# variable. Read docs/security.md before running this playbook.
+# Usage:
+#   ansible-playbook -i inventory.ini playbooks/security.yml \
+#     -e pai_security_enabled=true -e pai_confirm_security_changes=true
+- name: Apply optional host hardening
+  hosts: pai_hosts
+  become: true
+  gather_facts: true
+  vars:
+    pai_security_enabled: false
+    pai_confirm_security_changes: false
+    pai_ssh_hardening: false
+    pai_confirm_ssh_changes: false
+  roles:
+    - role: security
+      when: pai_security_enabled | bool
