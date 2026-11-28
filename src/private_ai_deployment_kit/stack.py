@@ -82,9 +82,9 @@ class StackPlan:
         if self.include_redis:
             names.append("redis")
         if self.include_metering:
-            names.append("metering")
+            names.extend(["metering-migrate", "metering"])
         if self.include_security:
-            names.append("security")
+            names.extend(["security-migrate", "security"])
         if self.include_prometheus:
             names.append("prometheus")
         if self.include_grafana:

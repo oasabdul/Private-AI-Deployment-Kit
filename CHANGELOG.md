@@ -27,6 +27,10 @@ All notable changes to this project are documented here. The format follows
 - The security service port is aligned with repository 11 at `8443`, and the
   installation guide documents building the collection images locally when the
   `ghcr.io/oasabdul/...:0.1.0` tags are not published.
+- Metering and security migrations run as one-shot Compose services before the
+  applications. Security uses a separate `pai_security` database created by the
+  rendered PostgreSQL init script; the migration uses `--no-bootstrap` so it
+  never writes an admin key to logs.
 - Secrets-by-reference only: Compose `${VAR}` references, read-only keys mounts,
   empty env-example values, no secret defaults.
 - Compose v2 services with health checks, `depends_on` health conditions, restart

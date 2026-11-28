@@ -87,11 +87,21 @@ verified local artifact.
 ## Security (repository 11)
 
 - Image: `ghcr.io/oasabdul/inference-security:0.1.0`.
-- Env: `DATABASE_URL`, `REDIS_URL`, logging, and a read-only secrets mount.
+- Database: a separate `pai_security` database on the same PostgreSQL instance,
+  created by `postgres/init.sql` on first initialization. The service receives
+  `SECURITY_DATABASE_URL`; the one-shot `security-migrate` service applies
+  migrations with `--no-bootstrap`.
+- Env: `SECURITY_DATABASE_URL`, `DATABASE_URL`, `REDIS_URL`, logging, and a
+  read-only secrets mount.
 - Health: `/health` on port 8443.
+- The gateway reaches it at `http://security:8443` using
+  `auth.mode: security-service`.
 - Tenant/key administration and OPA policies are owned by repository 11. The kit
-  deploys the service but does not configure every policy. Verify its config/env
-  contract before relying on it.
+  deploys the service but does not configure every policy. The security
+  migration deliberately does not print a bootstrap admin key; create the first
+  system tenant/admin key explicitly with repository 11's CLI after deployment.
+- For an existing PostgreSQL volume, create the `pai_security` database manually
+  before upgrading; the init script runs only on an empty data directory.
 
 ## Diagnostics (repository 10) and benchmark (repository 05)
 

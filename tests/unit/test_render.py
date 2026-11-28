@@ -28,12 +28,21 @@ EXPECTED_SERVICES = {
         "caddy",
         "postgres",
         "redis",
+        "metering-migrate",
         "metering",
         "prometheus",
         "grafana",
     },
     "multi-model": {"runtime-chat", "runtime-code", "gateway"},
-    "private-api": {"gateway", "postgres", "redis", "metering", "security"},
+    "private-api": {
+        "gateway",
+        "postgres",
+        "redis",
+        "metering-migrate",
+        "metering",
+        "security-migrate",
+        "security",
+    },
     "monitored": {
         "runtime",
         "gateway",
@@ -81,7 +90,8 @@ def test_render_every_profile(profile: str, tmp_path: Path) -> None:
     assert compose["name"] == deployment.plan.project_name
     assert set(compose["networks"]) == {"edge", "backend"}
     for name, service in compose["services"].items():
-        assert service.get("restart") == "unless-stopped", name
+        expected_restart = "no" if name.endswith("-migrate") else "unless-stopped"
+        assert service.get("restart") == expected_restart, name
         assert "privileged" not in service, name
         assert service.get("logging", {}).get("driver") == "json-file", name
         if name in HEALTH_SERVICES:
@@ -277,6 +287,19 @@ def test_private_api_external_gateway_upstream(tmp_path: Path) -> None:
     assert "security" not in gateway["spec"]
     assert "security" in compose["services"]
     assert "metering" in compose["services"]
+    assert "security-migrate" in compose["services"]
+    assert "metering-migrate" in compose["services"]
+    security_env = compose["services"]["security"]["environment"]
+    assert security_env["SECURITY_DATABASE_URL"].endswith("/pai_security")
+    migration = compose["services"]["security-migrate"]
+    assert "--no-bootstrap" in migration["command"]
+    assert (destination / "postgres/init.sql").is_file()
+    postgres_volumes = compose["services"]["postgres"].get("volumes", [])
+    assert any(
+        str(volume.get("source", "")).endswith("postgres/init.sql")
+        for volume in postgres_volumes
+        if isinstance(volume, dict)
+    )
 
 
 def test_private_api_ignores_gpu_reservations(tmp_path: Path) -> None:

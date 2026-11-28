@@ -197,6 +197,11 @@ def _template_files(deployment: ValidatedDeployment, generated_at: str) -> dict[
         gateway_config=build_gateway_config(config, plan),
         **context,
     )
+    if plan.include_security:
+        files["postgres/init.sql"] = (
+            "CREATE DATABASE pai_security OWNER pai;\n"
+            "GRANT ALL PRIVILEGES ON DATABASE pai_security TO pai;\n"
+        )
     if plan.include_prometheus:
         files["prometheus/prometheus.yml"] = _render(
             "prometheus/prometheus.yml.j2",

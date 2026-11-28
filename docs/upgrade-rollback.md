@@ -70,15 +70,22 @@ the failed new release. It does not remove volumes.
 
 ## Database migration compatibility
 
-The kit does not run application migrations. Services are expected to handle
-their own schema initialization or migration on start. Risks:
+Metering and security migrations run as one-shot Compose services
+(`metering-migrate`, `security-migrate`) before the application services start.
+The application services wait on `service_completed_successfully`. Metering uses
+the `pai` database; security uses a separate `pai_security` database created by
+the rendered PostgreSQL init script on first initialization.
 
-- A new metering/security/gateway image may migrate PostgreSQL forward.
+Risks remain:
+
+- A new metering/security image may migrate its PostgreSQL schema forward.
 - Rolling back containers does not reverse a completed schema migration.
 - Restoring the pre-upgrade dump would roll back data written after the backup and
   is **not** automatic.
+- The security migration uses `--no-bootstrap`; it never prints an admin key to
+  logs. Create the first admin key deliberately after deployment.
 
-If the application performed an irreversible migration, restore only after a
+If an application performed an irreversible migration, restore only after a
 maintenance window and explicit confirmation. Consult the owning repository's
 migration notes. Keep the pre-upgrade dump until the new version is proven.
 

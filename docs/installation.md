@@ -118,6 +118,32 @@ private-ai-kit deploy --profile minimal --config my-deployment.yaml --dry-run
 private-ai-kit deploy --profile minimal --config my-deployment.yaml --yes
 ```
 
+`single-server-production` and `private-api` include one-shot
+`metering-migrate` and `security-migrate` services. They run before the
+application services and must complete successfully. The security migration
+uses `--no-bootstrap` and never prints an admin key.
+
+## Bootstrap the security admin
+
+After the first `private-api`/security deployment, create the system tenant and
+an admin key explicitly in the running security container. Replace the example
+tenant/key names and store the printed key in a secrets manager immediately:
+
+```bash
+docker compose run --rm security tenant create \
+  --config /etc/inference-security/config.yaml \
+  --id system --name "System" --roles system_admin
+docker compose run --rm security key create \
+  --config /etc/inference-security/config.yaml \
+  --tenant tenant_system --name bootstrap-admin \
+  --models chat --scopes admin:read,admin:write
+```
+
+The exact flags are owned by repository 11; see its
+[`docs/usage.md`](https://github.com/oasabdul/inference-security/blob/main/docs/usage.md).
+Do not run `migrate` without `--no-bootstrap` in a shared Compose log stream,
+because the bootstrap path prints a plaintext key once.
+
 Or use the rendered playbook directly:
 
 ```bash

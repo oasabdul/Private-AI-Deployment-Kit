@@ -209,7 +209,17 @@ def _gateway_service(config: DeploymentConfig, plan: StackPlan) -> dict[str, Any
     return service
 
 
-def _postgres_service() -> dict[str, Any]:
+def _postgres_service(plan: StackPlan) -> dict[str, Any]:
+    volumes: list[dict[str, Any]] = [
+        _volume("pai-postgres-data", "/var/lib/postgresql/data")
+    ]
+    if plan.include_security:
+        volumes.append(
+            _bind(
+                "./postgres/init.sql",
+                "/docker-entrypoint-initdb.d/10-create-security-db.sql",
+            )
+        )
     return {
         "image": DEFAULT_COMPOSE_IMAGES["postgres"],
         "restart": "unless-stopped",
@@ -219,7 +229,7 @@ def _postgres_service() -> dict[str, Any]:
             "POSTGRES_PASSWORD": "${POSTGRES_PASSWORD}",
             "PGDATA": "/var/lib/postgresql/data/pgdata",
         },
-        "volumes": [_volume("pai-postgres-data", "/var/lib/postgresql/data")],
+        "volumes": volumes,
         "healthcheck": _healthcheck(
             ["CMD", "pg_isready", "-U", "pai", "-d", "pai"],
             start_period="20s",
@@ -272,7 +282,63 @@ def _control_plane_dependencies(plan: StackPlan) -> dict[str, dict[str, str]]:
     }
 
 
+def _migration_service(
+    *,
+    image: str,
+    command: list[str],
+    environment: dict[str, str],
+) -> dict[str, Any]:
+    return {
+        "image": image,
+        "restart": "no",
+        "command": command,
+        "environment": environment,
+        "depends_on": {"postgres": _healthy()},
+        "deploy": _limits("512m", "1.0"),
+        "security_opt": ["no-new-privileges:true"],
+        "logging": _logging(),
+        "networks": ["backend"],
+    }
+
+
+def _metering_migration_service() -> dict[str, Any]:
+    return _migration_service(
+        image=DEFAULT_COMPOSE_IMAGES["metering"],
+        command=["migrate", "--config", "/app/config.yaml"],
+        environment={
+            "DATABASE_URL": "postgresql://pai:${POSTGRES_PASSWORD}@postgres:5432/pai",
+            "PAI_LOG_LEVEL": "${PAI_LOG_LEVEL:-info}",
+            "PAI_LOG_FORMAT": "json",
+            "PAI_SERVICE_NAME": "inference-usage-metering-migrate",
+        },
+    )
+
+
+def _security_migration_service() -> dict[str, Any]:
+    database_url = (
+        "postgresql+psycopg://pai:${POSTGRES_PASSWORD}@postgres:5432/pai_security"
+    )
+    return _migration_service(
+        image=DEFAULT_COMPOSE_IMAGES["security"],
+        command=[
+            "migrate",
+            "--config",
+            "/etc/inference-security/config.yaml",
+            "--no-bootstrap",
+        ],
+        environment={
+            "SECURITY_DATABASE_URL": database_url,
+            "DATABASE_URL": database_url,
+            "PAI_LOG_LEVEL": "${PAI_LOG_LEVEL:-info}",
+            "PAI_LOG_FORMAT": "json",
+            "PAI_SERVICE_NAME": "inference-security-migrate",
+        },
+    )
+
+
 def _metering_service(plan: StackPlan) -> dict[str, Any]:
+    depends_on = _control_plane_dependencies(plan)
+    depends_on["metering-migrate"] = {"condition": "service_completed_successfully"}
     return {
         "image": DEFAULT_COMPOSE_IMAGES["metering"],
         "restart": "unless-stopped",
@@ -288,7 +354,7 @@ def _metering_service(plan: StackPlan) -> dict[str, Any]:
             _python_health(f"http://127.0.0.1:{METERING_PORT}/health"),
             start_period="30s",
         ),
-        "depends_on": _control_plane_dependencies(plan),
+        "depends_on": depends_on,
         "deploy": _limits("512m", "1.0"),
         "security_opt": ["no-new-privileges:true"],
         "logging": _logging(),
@@ -297,12 +363,18 @@ def _metering_service(plan: StackPlan) -> dict[str, Any]:
 
 
 def _security_service(plan: StackPlan) -> dict[str, Any]:
+    database_url = (
+        "postgresql+psycopg://pai:${POSTGRES_PASSWORD}@postgres:5432/pai_security"
+    )
+    depends_on = _control_plane_dependencies(plan)
+    depends_on["security-migrate"] = {"condition": "service_completed_successfully"}
     return {
         "image": DEFAULT_COMPOSE_IMAGES["security"],
         "restart": "unless-stopped",
         "ports": [_port(SECURITY_PORT, SECURITY_PORT, "127.0.0.1")],
         "environment": {
-            "DATABASE_URL": "postgresql://pai:${POSTGRES_PASSWORD}@postgres:5432/pai",
+            "SECURITY_DATABASE_URL": database_url,
+            "DATABASE_URL": database_url,
             "REDIS_URL": "redis://:${REDIS_PASSWORD}@redis:6379/0",
             "PAI_LOG_LEVEL": "${PAI_LOG_LEVEL:-info}",
             "PAI_LOG_FORMAT": "json",
@@ -313,7 +385,7 @@ def _security_service(plan: StackPlan) -> dict[str, Any]:
             _python_health(f"http://127.0.0.1:{SECURITY_PORT}/health"),
             start_period="30s",
         ),
-        "depends_on": _control_plane_dependencies(plan),
+        "depends_on": depends_on,
         "deploy": _limits("512m", "1.0"),
         "security_opt": ["no-new-privileges:true"],
         "logging": _logging(),
@@ -481,12 +553,14 @@ def build_compose(config: DeploymentConfig, plan: StackPlan) -> dict[str, Any]:
     if plan.include_caddy:
         services["caddy"] = _caddy_service()
     if plan.include_database:
-        services["postgres"] = _postgres_service()
+        services["postgres"] = _postgres_service(plan)
     if plan.include_redis:
         services["redis"] = _redis_service()
     if plan.include_metering:
+        services["metering-migrate"] = _metering_migration_service()
         services["metering"] = _metering_service(plan)
     if plan.include_security:
+        services["security-migrate"] = _security_migration_service()
         services["security"] = _security_service(plan)
     if plan.include_prometheus:
         services["prometheus"] = _prometheus_service(config, plan)
