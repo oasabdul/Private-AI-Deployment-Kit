@@ -116,6 +116,12 @@ private-ai-kit deploy --profile minimal --config examples/minimal.yaml --yes
 private-ai-kit health --config examples/minimal.yaml
 ```
 
+The profiles reference the collection's gateway, metering, and security images.
+If those `ghcr.io/oasabdul/...:0.1.0` tags are not published, build them locally
+first with `../scripts/build-images.sh` (or the `docker build` commands in
+[`docs/installation.md`](docs/installation.md)); Compose will then use the local
+tags.
+
 No command in this repository pulls images or changes a host during tests.
 `demo` only renders and runs `docker compose config` when available.
 

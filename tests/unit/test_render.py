@@ -272,7 +272,7 @@ def test_private_api_external_gateway_upstream(tmp_path: Path) -> None:
     gateway = yaml.safe_load((destination / "gateway/config.yaml").read_text())
     assert gateway["spec"]["models"][0]["upstream"] == "http://10.0.0.30:8000"
     assert gateway["spec"]["auth"]["mode"] == "security-service"
-    assert gateway["spec"]["auth"]["security_service_url"] == "http://security:8083"
+    assert gateway["spec"]["auth"]["security_service_url"] == "http://security:8443"
     assert gateway["spec"]["metering"]["api_key"] == "${METERING_API_KEY}"
     assert "security" not in gateway["spec"]
     assert "security" in compose["services"]

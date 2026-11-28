@@ -12,7 +12,7 @@ from private_ai_deployment_kit.schemas import DEFAULT_COMPOSE_IMAGES, Deployment
 RUNTIME_CONTAINER_PORT = 8000
 GATEWAY_CONTAINER_PORT = 8080
 METERING_PORT = 8081
-SECURITY_PORT = 8083
+SECURITY_PORT = 8443
 
 
 def model_alias(spec: ModelSpec) -> str:

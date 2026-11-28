@@ -20,10 +20,13 @@ All notable changes to this project are documented here. The format follows
 - Generated `gateway/config.yaml` matches repository 03's `GatewayConfig` schema:
   `server`, local keys-file auth, and `auth.mode: security-service` with
   `auth.security_service_url` for the `private-api` profile. The security service
-  port is standardized to `8083`.
+  port is standardized to `8443`.
 - Metering-enabled profiles require `METERING_API_KEY` and inject it into the
   gateway as a secret reference; the generated gateway config uses
   `metering.api_key: ${METERING_API_KEY}`.
+- The security service port is aligned with repository 11 at `8443`, and the
+  installation guide documents building the collection images locally when the
+  `ghcr.io/oasabdul/...:0.1.0` tags are not published.
 - Secrets-by-reference only: Compose `${VAR}` references, read-only keys mounts,
   empty env-example values, no secret defaults.
 - Compose v2 services with health checks, `depends_on` health conditions, restart

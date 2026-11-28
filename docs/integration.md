@@ -16,9 +16,9 @@ repository before production.
 - Health: `/health`, `/ready`.
 - Metering: `METERING_URL=http://metering:8081` when included; the generated
   gateway config also declares metering enabled.
-- Security: `SECURITY_URL=http://security:8083` when included. For `private-api`,
+- Security: `SECURITY_URL=http://security:8443` when included. For `private-api`,
   the generated gateway config uses `auth.mode: security-service` and
-  `auth.security_service_url: http://security:8083`, matching repository 03's
+  `auth.security_service_url: http://security:8443`, matching repository 03's
   `GatewayConfig` schema. The local keys-file mode is used otherwise.
 
 Do not put secrets in the config. The generated `gateway/config.yaml` is
@@ -88,7 +88,7 @@ verified local artifact.
 
 - Image: `ghcr.io/oasabdul/inference-security:0.1.0`.
 - Env: `DATABASE_URL`, `REDIS_URL`, logging, and a read-only secrets mount.
-- Health: `/health` on port 8083.
+- Health: `/health` on port 8443.
 - Tenant/key administration and OPA policies are owned by repository 11. The kit
   deploys the service but does not configure every policy. Verify its config/env
   contract before relying on it.

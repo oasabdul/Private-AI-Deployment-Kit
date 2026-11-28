@@ -36,7 +36,7 @@ stop and fix the driver first with repository 01 or your vendor process.
 ## 3. Check port ownership
 
 ```bash
-sudo ss -ltnp | grep -E ':(80|443|3000|8000|8080|8081|8083|9090|9093)\b'
+sudo ss -ltnp | grep -E ':(80|443|3000|8000|8080|8081|8443|9090|9093)\b'
 ```
 
 Set the config ports accordingly. Duplicate kit ports fail validation with a
