@@ -31,16 +31,18 @@ The profiles reference the collection images:
 - `ghcr.io/oasabdul/inference-security:0.1.0`
 
 If those tags are not published in your registry, build them locally with the
-same names from sibling checkouts:
+same names from sibling checkouts (clone each component repository next to this
+one):
 
 ```bash
-../scripts/build-images.sh
-# or, manually:
 docker build -t ghcr.io/oasabdul/private-inference-gateway:0.1.0 ../private-inference-gateway
 docker build -t ghcr.io/oasabdul/inference-usage-metering:0.1.0 ../inference-usage-metering
 docker build -f ../inference-security/deploy/docker/Dockerfile \
   -t ghcr.io/oasabdul/inference-security:0.1.0 ../inference-security
 ```
+
+If you work from the full collection workspace, `scripts/build-images.sh` at the
+collection root builds all three with these tags.
 
 The deployment kit does not pull these images during render or tests. Once the
 tags exist locally, `docker compose up` uses them without a registry login.
@@ -48,7 +50,7 @@ tags exist locally, `docker compose up` uses them without a registry login.
 ## Install from source
 
 ```bash
-cd private-ai-infra/private-ai-deployment-kit
+cd private-ai-deployment-kit
 uv venv
 uv pip install -e '.[dev]'
 uv run private-ai-kit version
