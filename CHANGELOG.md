@@ -21,6 +21,9 @@ All notable changes to this project are documented here. The format follows
   `server`, local keys-file auth, and `auth.mode: security-service` with
   `auth.security_service_url` for the `private-api` profile. The security service
   port is standardized to `8083`.
+- Metering-enabled profiles require `METERING_API_KEY` and inject it into the
+  gateway as a secret reference; the generated gateway config uses
+  `metering.api_key: ${METERING_API_KEY}`.
 - Secrets-by-reference only: Compose `${VAR}` references, read-only keys mounts,
   empty env-example values, no secret defaults.
 - Compose v2 services with health checks, `depends_on` health conditions, restart

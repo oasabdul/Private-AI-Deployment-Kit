@@ -179,6 +179,7 @@ def _gateway_service(config: DeploymentConfig, plan: StackPlan) -> dict[str, Any
         depends_on[model.service_name] = _healthy()
     if plan.include_metering:
         environment["METERING_URL"] = f"http://metering:{METERING_PORT}"
+        environment["METERING_API_KEY"] = "${METERING_API_KEY}"
         depends_on["metering"] = _healthy()
     if plan.include_security:
         environment["SECURITY_URL"] = f"http://security:{SECURITY_PORT}"

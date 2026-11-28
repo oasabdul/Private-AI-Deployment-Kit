@@ -227,7 +227,11 @@ def build_gateway_config(config: DeploymentConfig, plan: StackPlan) -> dict[str,
         "auth": auth,
     }
     if plan.include_metering:
-        spec["metering"] = {"enabled": True, "url": f"http://metering:{METERING_PORT}"}
+        spec["metering"] = {
+            "enabled": True,
+            "url": f"http://metering:{METERING_PORT}",
+            "api_key": "${METERING_API_KEY}",
+        }
     return {
         "apiVersion": "pai/v1",
         "kind": "GatewayConfig",

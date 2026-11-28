@@ -142,12 +142,18 @@ def test_compose_env_contains_only_references() -> None:
     assert "${POSTGRES_PASSWORD}" in compose_text
     assert "${REDIS_PASSWORD}" in compose_text
     assert "${GRAFANA_ADMIN_PASSWORD}" in compose_text
-    assert "api_key" not in compose_text.lower()
+    assert "${METERING_API_KEY}" in compose_text
 
 
 def test_no_secret_values_rendered(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
     sentinel = "SENTINEL-SECRET-VALUE-123"
-    for name in ("POSTGRES_PASSWORD", "REDIS_PASSWORD", "GRAFANA_ADMIN_PASSWORD", "HF_TOKEN"):
+    for name in (
+        "POSTGRES_PASSWORD",
+        "REDIS_PASSWORD",
+        "METERING_API_KEY",
+        "GRAFANA_ADMIN_PASSWORD",
+        "HF_TOKEN",
+    ):
         monkeypatch.setenv(name, sentinel)
     deployment = _load("single-server-production")
     destination = tmp_path / "rendered"
@@ -267,6 +273,7 @@ def test_private_api_external_gateway_upstream(tmp_path: Path) -> None:
     assert gateway["spec"]["models"][0]["upstream"] == "http://10.0.0.30:8000"
     assert gateway["spec"]["auth"]["mode"] == "security-service"
     assert gateway["spec"]["auth"]["security_service_url"] == "http://security:8083"
+    assert gateway["spec"]["metering"]["api_key"] == "${METERING_API_KEY}"
     assert "security" not in gateway["spec"]
     assert "security" in compose["services"]
     assert "metering" in compose["services"]

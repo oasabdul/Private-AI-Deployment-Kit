@@ -76,7 +76,10 @@ verified local artifact.
 - Env: `DATABASE_URL`, `REDIS_URL`, `PAI_LOG_LEVEL`, `PAI_LOG_FORMAT`,
   `PAI_SERVICE_NAME`.
 - Health: `/health` on port 8081.
-- The gateway receives `METERING_URL`.
+- The gateway receives `METERING_URL` and `METERING_API_KEY`. Provision the
+  ingest key with repository 07's `usage-metering create-key --tenant ... --scope
+  ingest` command and place it in `pai.env`; the generated gateway config uses
+  `metering.api_key: ${METERING_API_KEY}` so the value is never rendered.
 - The kit assumes the image defaults to port 8081 and the `pai` database/user.
   Verify repository 07's contract; configuration can be supplied through a
   Compose override if it differs.

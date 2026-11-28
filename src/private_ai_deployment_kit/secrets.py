@@ -11,6 +11,7 @@ _SECRET_COMMENTS = {
     "HF_TOKEN": "Hugging Face token for gated/private model downloads.",
     "POSTGRES_PASSWORD": "Password for the PostgreSQL 'pai' application user.",
     "REDIS_PASSWORD": "Password for Redis.",
+    "METERING_API_KEY": "Ingest API key the gateway uses to authenticate to the usage-metering service.",
     "GRAFANA_ADMIN_PASSWORD": "Grafana administrator password.",
 }
 

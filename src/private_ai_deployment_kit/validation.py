@@ -53,6 +53,8 @@ def effective_secret_names(config: DeploymentConfig, plan: StackPlan) -> tuple[s
         names.add("POSTGRES_PASSWORD")
     if plan.include_redis:
         names.add("REDIS_PASSWORD")
+    if plan.include_metering:
+        names.add("METERING_API_KEY")
     if plan.include_grafana:
         names.add("GRAFANA_ADMIN_PASSWORD")
     if any(model.source == "huggingface" for model in plan.models):
