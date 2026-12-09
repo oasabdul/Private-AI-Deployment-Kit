@@ -271,6 +271,9 @@ covers real NVIDIA hosts. Neither runs by default. Details:
 
 ## Troubleshooting
 
+Common questions about profiles, secrets, upgrades, rollback, and migrations are
+answered in [`docs/faq.md`](docs/faq.md).
+
 - `configuration file not found` / `environment variable 'X' is not set` — pass
   `--config` or set `PAI_CONFIG_FILE`; define interpolation variables.
 - `docker compose config` fails — run `private-ai-kit render --dry-run` first and
