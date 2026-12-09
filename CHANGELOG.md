@@ -6,10 +6,16 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- `status --timeout` sets the Docker command timeout (default 5 seconds,
+  maximum 120) so slow Docker daemons do not fail the read-only snapshot.
+
 ### Tests
 
 - Cover legacy newline-delimited `docker compose ps --format json` output when
   `status` parses container state.
+- Cover `status --timeout` forwarding and validation of out-of-range values.
 
 ## [0.1.0] - 2026-11-28
 

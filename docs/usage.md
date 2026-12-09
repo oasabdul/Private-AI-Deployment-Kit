@@ -81,6 +81,7 @@ Ansible roles applied:
 ```bash
 private-ai-kit status --config my-deployment.yaml
 private-ai-kit status --config my-deployment.yaml --json
+private-ai-kit status --config my-deployment.yaml --timeout 10
 ```
 
 `status` is strictly read-only: it never starts, stops, pulls, or writes
@@ -99,7 +100,8 @@ fast and can run from monitoring jobs that only need a snapshot. If Docker is no
 available or no rendered compose file is recorded, container state and health are
 reported as `unknown` rather than treated as a failure. `status` exits `0` when
 the snapshot is collected; configuration and operational errors still return
-`3` and `1`.
+`3` and `1`. `--timeout` controls the Docker command timeout in seconds
+(default `5`, maximum `120`).
 
 ## Health
 

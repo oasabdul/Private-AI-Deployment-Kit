@@ -49,6 +49,11 @@ def _json_error(exc: KitError) -> None:
     typer.echo(json.dumps(exc.as_dict(), indent=2, sort_keys=True))
 
 
+def _validate_timeout(timeout: float) -> None:
+    if timeout <= 0 or timeout > 120:
+        raise ConfigError("--timeout must be greater than 0 and at most 120 seconds")
+
+
 @contextmanager
 def _guard(*, json_output: bool = False) -> Iterator[None]:
     try:
@@ -251,8 +256,7 @@ def health(
     """Check gateway, runtime, observability, PostgreSQL, and Redis health."""
 
     with _guard(json_output=json_output):
-        if timeout <= 0 or timeout > 120:
-            raise ConfigError("--timeout must be greater than 0 and at most 120 seconds")
+        _validate_timeout(timeout)
         deployment = _load(config, profile)
         report = HealthChecker(deployment, timeout=timeout, check_tls=tls).run()
         if json_output:
@@ -294,6 +298,9 @@ def status(
         None, "--profile", envvar="DEPLOY_KIT_PROFILE", help="Override the configured profile."
     ),
     json_output: bool = typer.Option(False, "--json", help="Emit machine-readable JSON."),
+    timeout: float = typer.Option(
+        5.0, "--timeout", help="Docker command timeout in seconds (maximum 120)."
+    ),
 ) -> None:
     """Show recorded bundles, expected services, container state, and health.
 
@@ -301,8 +308,9 @@ def status(
     """
 
     with _guard(json_output=json_output):
+        _validate_timeout(timeout)
         deployment = _load(config, profile)
-        report = StatusInspector(deployment).run()
+        report = StatusInspector(deployment, timeout=timeout).run()
         if json_output:
             _json_print(report.to_dict())
             return

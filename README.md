@@ -215,7 +215,7 @@ Full field reference: [`docs/configuration.md`](docs/configuration.md).
 | `private-ai-kit render --profile NAME --config CONFIG --output DIR [--dry-run] [--json]` | Deterministic bundle + manifest |
 | `private-ai-kit deploy --profile NAME --config CONFIG [--dry-run] [--yes] [--inventory PATH]` | Render and run generated Ansible |
 | `private-ai-kit health --config CONFIG [--json] [--timeout SECONDS] [--tls]` | HTTP, Docker, and optional TLS checks |
-| `private-ai-kit status --config CONFIG [--json]` | Read-only profile, release, compose, container, and health summary |
+| `private-ai-kit status --config CONFIG [--json] [--timeout SECONDS]` | Read-only profile, release, compose, container, and health summary |
 | `private-ai-kit upgrade --profile NAME --config CONFIG [--dry-run] [--yes] [--backup-dir DIR] [--skip-backup]` | Back up, pull, start, health, rollback |
 | `private-ai-kit backup --config CONFIG --output DIR [--dry-run]` | PostgreSQL dump, rendered files, volume metadata, checksums |
 | `private-ai-kit rollback --config CONFIG [--dry-run] [--yes]` | Explicit rollback to the recorded previous release |

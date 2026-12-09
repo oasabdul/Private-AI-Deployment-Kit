@@ -20,6 +20,7 @@ class FakeRunner:
         self.calls: list[tuple[str, ...]] = []
         self.handler = handler or (lambda args: CommandResult(args=args, returncode=0))
         self.envs: list[dict[str, str] | None] = []
+        self.timeouts: list[float] = []
 
     def run(
         self,
@@ -33,6 +34,7 @@ class FakeRunner:
         command = tuple(str(part) for part in args)
         self.calls.append(command)
         self.envs.append(env)
+        self.timeouts.append(timeout)
         return self.handler(command)
 
 

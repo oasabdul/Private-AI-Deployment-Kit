@@ -357,3 +357,36 @@ def test_status_human_output(
     assert "not recorded" in result.output
     assert "expected services: gateway, runtime" in result.output
     assert "health:" in result.output
+
+
+def test_status_timeout_is_forwarded_to_docker(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    _, config = _deployment(tmp_path)
+    docker = _docker_runner()
+    monkeypatch.setattr(status_module, "SubprocessRunner", lambda: docker)
+
+    result = runner.invoke(
+        app,
+        ["status", "--config", str(config), "--timeout", "2.5"],
+        env={"DEPLOY_KIT_STATE_DIR": str(tmp_path / "state")},
+    )
+
+    assert result.exit_code == 0, result.output
+    assert docker.timeouts == [2.5]
+
+
+@pytest.mark.parametrize("timeout", ["0", "-1", "121"])
+def test_status_rejects_invalid_timeout(tmp_path: Path, timeout: str) -> None:
+    _, config = _deployment(tmp_path)
+
+    result = runner.invoke(
+        app,
+        ["status", "--config", str(config), "--timeout", timeout],
+        env={"DEPLOY_KIT_STATE_DIR": str(tmp_path / "state")},
+    )
+
+    assert result.exit_code == 3
+    combined = f"{result.stdout}\n{result.stderr}\n{result.output}"
+    assert "--timeout must be greater than 0 and at most 120 seconds" in combined
+
