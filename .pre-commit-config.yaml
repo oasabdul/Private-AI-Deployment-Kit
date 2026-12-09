@@ -1,0 +1,10 @@
+# Run with `uvx pre-commit install` once, then `uvx pre-commit run --files <paths>`.
+# The whole tree is not yet ruff-format clean, so prefer --files over --all-files
+# unless you are intentionally making a formatting-only change.
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format

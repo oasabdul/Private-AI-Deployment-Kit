@@ -19,6 +19,21 @@ uv run private-ai-kit demo
 Python 3.11–3.13 are supported. No GPU, Docker daemon, or Ansible is required for
 the default checks.
 
+## Pre-commit hooks
+
+[`.pre-commit-config.yaml`](.pre-commit-config.yaml) runs Ruff lint fixes and
+`ruff format` on changed files:
+
+```bash
+uvx pre-commit install
+uvx pre-commit run --files path/to/changed_file.py
+```
+
+The repository is not yet formatted end-to-end with the pinned Ruff version, so
+avoid `--all-files` unless the pull request is deliberately a formatting-only
+change. Hooks are a convenience; CI remains the authority and runs the full
+`ruff check .`, mypy, and test suite.
+
 ## What to change where
 
 - Schema and validation: `schemas.py`, `validation.py`, `config.py`.
