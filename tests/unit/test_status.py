@@ -238,6 +238,31 @@ def test_compose_ps_failure_is_unknown(
     assert "cannot read container state" in report.health.detail
 
 
+def test_line_delimited_compose_ps_output_is_parsed(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    deployment, _ = _deployment(tmp_path)
+    state_root = tmp_path / "state"
+    _seed_release(monkeypatch, deployment, state_root)
+    services = [_container("gateway"), _container("runtime")]
+    lines = "\n\n".join(json.dumps(service) for service in services) + "\n"
+
+    def handler(args: tuple[str, ...]) -> CommandResult:
+        if args[:2] == ("docker", "--version"):
+            return CommandResult(args=args, returncode=0, stdout="Docker version 27.0.0")
+        if "ps" in args:
+            return CommandResult(args=args, returncode=0, stdout=lines)
+        return CommandResult(args=args, returncode=1, stderr="unexpected command")
+
+    report = StatusInspector(
+        deployment, runner=FakeRunner(handler), state_root=state_root
+    ).run()
+
+    assert [service.service for service in report.services] == ["gateway", "runtime"]
+    assert report.health.status == "ok"
+    assert report.health.detail == "2 running, 2 healthy"
+
+
 def test_one_shot_migrations_that_exit_zero_are_healthy(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:

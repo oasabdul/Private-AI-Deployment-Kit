@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Tests
+
+- Cover legacy newline-delimited `docker compose ps --format json` output when
+  `status` parses container state.
+
 ## [0.1.0] - 2026-11-28
 
 ### Added
