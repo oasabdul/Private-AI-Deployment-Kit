@@ -309,7 +309,8 @@ Report vulnerabilities per [`SECURITY.md`](SECURITY.md). Read
 
 See [`CONTRIBUTING.md`](CONTRIBUTING.md). Run lint, tests, demo, and the Ansible
 syntax check before opening a pull request. Do not add Kubernetes, hardcoded
-secrets, or unvalidated configuration keys.
+secrets, or unvalidated configuration keys. Near-term work and explicit
+non-goals are listed in [`docs/roadmap.md`](docs/roadmap.md).
 
 ## Licence
 
