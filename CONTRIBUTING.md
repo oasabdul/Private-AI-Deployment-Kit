@@ -1,7 +1,9 @@
 # Contributing
 
 Contributions are welcome. This repository deploys infrastructure, so changes
-must be validated for both correctness and safety.
+must be validated for both correctness and safety. Participation in this project
+is governed by the [Code of Conduct](CODE_OF_CONDUCT.md); report unacceptable
+behavior to the maintainer via GitHub [@oasabdul](https://github.com/oasabdul).
 
 ## Development setup
 
