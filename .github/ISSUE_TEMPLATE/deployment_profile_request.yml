@@ -1,0 +1,102 @@
+name: Deployment profile request
+description: Propose a new profile or a meaningful change to an existing profile's hardware envelope.
+title: "profile: "
+labels: ["enhancement", "profiles"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Profiles describe what the kit deploys and the hardware it needs. Requests
+        are most useful when they describe a real deployment that the five current
+        profiles cannot serve, including the hardware envelope and operational
+        constraints. `multi-node` remains roadmap-only in 0.1.x.
+
+  - type: dropdown
+    id: request
+    attributes:
+      label: Request type
+      options:
+        - New supported profile
+        - Change to an existing profile
+        - Roadmap entry only
+    validations:
+      required: true
+
+  - type: input
+    id: profile
+    attributes:
+      label: Profile name or working title
+      description: Lowercase kebab-case is preferred, for example `edge-inference`.
+      placeholder: edge-inference
+    validations:
+      required: true
+
+  - type: textarea
+    id: use_case
+    attributes:
+      label: Use case
+      description: Who operates this deployment, what workload does it serve, and why do the current profiles not fit?
+    validations:
+      required: true
+
+  - type: textarea
+    id: services
+    attributes:
+      label: Expected services
+      description: Runtime engines, gateway, databases, caches, metering, security, monitoring, and TLS termination.
+      placeholder: |
+        - 2 vLLM runtimes
+        - gateway
+        - PostgreSQL and Redis
+        - no Prometheus/Grafana
+    validations:
+      required: true
+
+  - type: textarea
+    id: hardware
+    attributes:
+      label: Hardware envelope
+      description: GPU models and count, VRAM, system RAM, disk, CPU architecture, and network assumptions.
+      placeholder: |
+        GPUs: 2 x NVIDIA L40S 48 GB
+        RAM: 128 GB
+        Disk: 2 TB NVMe
+        Architecture: x86_64
+    validations:
+      required: true
+
+  - type: textarea
+    id: models
+    attributes:
+      label: Models and sizing
+      description: Model families, parameter sizes, precision, tensor-parallel sizes, and expected concurrency.
+    validations:
+      required: true
+
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Operational constraints
+      description: Offline operation, TLS/domain requirements, secret management, backup/restore expectations, compliance, and upgrade windows.
+    validations:
+      required: false
+
+  - type: textarea
+    id: validation
+    attributes:
+      label: How should the kit validate this profile?
+      description: Profile rules, GPU/port constraints, required secrets, and honest limitations the CLI should enforce or warn about.
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I checked the existing profiles in docs/profiles.md.
+          required: true
+        - label: This request stays within a single Docker host unless it is explicitly roadmap-only.
+          required: true
+        - label: I did not include secrets, tokens, keys, prompts, or completions.
+          required: true
