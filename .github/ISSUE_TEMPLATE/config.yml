@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/oasabdul/Private-AI-Deployment-Kit/security/advisories/new
+    about: Report vulnerabilities privately; do not open a public issue.
+  - name: Documentation
+    url: https://github.com/oasabdul/Private-AI-Deployment-Kit/tree/main/docs
+    about: Installation, configuration, profiles, operations, and troubleshooting guides.
+  - name: Contributing guide
+    url: https://github.com/oasabdul/Private-AI-Deployment-Kit/blob/main/CONTRIBUTING.md
+    about: Development setup, validation requirements, and commit expectations.

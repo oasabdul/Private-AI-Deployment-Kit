@@ -1,0 +1,125 @@
+name: Bug report
+description: Report a reproducible defect in the kit, CLI, renderer, or docs.
+title: "bug: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please redact secrets, prompts,
+        completions, tokens, private keys, and full environment files before posting.
+
+        Security vulnerabilities must be reported privately according to
+        [SECURITY.md](https://github.com/oasabdul/Private-AI-Deployment-Kit/blob/main/SECURITY.md),
+        not in this public issue.
+
+  - type: input
+    id: version
+    attributes:
+      label: Kit version
+      description: Output of `private-ai-kit version` (or the commit SHA).
+      placeholder: "private-ai-kit 0.1.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: profile
+    attributes:
+      label: Deployment profile
+      description: Which profile were you using?
+      options:
+        - minimal
+        - single-server-production
+        - multi-model
+        - private-api
+        - monitored
+        - multi-node (roadmap)
+        - not profile-specific
+    validations:
+      required: true
+
+  - type: dropdown
+    id: command
+    attributes:
+      label: Command
+      description: Which command failed or produced the wrong result?
+      options:
+        - profiles
+        - validate
+        - render
+        - deploy
+        - health
+        - status
+        - upgrade
+        - rollback
+        - backup
+        - demo
+        - version
+        - docs or examples
+        - other
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the smallest config and command sequence that shows the problem.
+      placeholder: |
+        1. Copy examples/minimal.yaml and set ...
+        2. Run `private-ai-kit validate --config ...`
+        3. Observe ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Include the exit code and the relevant error output.
+    validations:
+      required: true
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Host OS/architecture, Python version, Docker Engine/Compose versions, Ansible version, and GPU/driver when relevant.
+      placeholder: |
+        OS: Ubuntu 24.04 x86_64
+        Python: 3.12.4
+        Docker: 27.3.1
+        Compose: v2.29.7
+        Ansible: ansible-core 2.17.4
+        GPU: NVIDIA H200, driver 550.90.07
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Redacted logs
+      description: Paste relevant logs after removing secrets, tokens, keys, prompts, and completions.
+      render: shell
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and the troubleshooting documentation.
+          required: true
+        - label: I removed secrets, tokens, keys, prompts, and completions from this report.
+          required: true
+        - label: This report is not a security vulnerability.
+          required: true
