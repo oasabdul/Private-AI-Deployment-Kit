@@ -71,7 +71,7 @@ jobs:
           python -m venv /tmp/pai-wheel
           /tmp/pai-wheel/bin/pip install dist/*.whl
           /tmp/pai-wheel/bin/private-ai-kit demo --output /tmp/pai-wheel-demo
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: private-ai-deployment-kit-dist
           path: dist/
